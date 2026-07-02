@@ -149,4 +149,4 @@ Re-run the setup wizard: `python einrichten.py`
 
 ## License
 
-MIT — see [LICENSE](LICENSE) for details.
+PolyForm Noncommercial 1.0.0 — free to use and build on, no commercial use. See [LICENSE](LICENSE) for details.
