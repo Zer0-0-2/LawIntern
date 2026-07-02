@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Datenbanken — Anwalts-Assistent</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f8fafc; min-height: 100vh; }
+header {
+  height: 60px; background: #1e3a5f;
+  display: flex; align-items: center; justify-content: space-between; padding: 0 24px;
+}
+.header-logo { display: flex; align-items: center; gap: 10px; color: white; font-size: 17px; font-weight: 600; }
+.nav-btn {
+  padding: 7px 14px; border-radius: 8px; font-size: 14px; font-weight: 500;
+  text-decoration: none; border: none; cursor: pointer;
+  background: rgba(255,255,255,0.12); color: white; transition: background 0.15s;
+}
+.nav-btn:hover { background: rgba(255,255,255,0.2); }
+
+.inhalt { max-width: 860px; margin: 40px auto; padding: 0 24px 60px; }
+h2 { font-size: 24px; font-weight: 700; color: #1e3a5f; margin-bottom: 6px; }
+.unterzeile { font-size: 15px; color: #64748b; margin-bottom: 32px; }
+
+/* Karten */
+.karte {
+  background: white; border-radius: 16px; border: 1px solid #e5e7eb;
+  margin-bottom: 16px; overflow: hidden;
+}
+.karte-kopf {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 20px 24px; border-bottom: 1px solid #f1f5f9;
+}
+.karte-kopf-links { display: flex; align-items: center; gap: 14px; }
+.db-symbol {
+  width: 44px; height: 44px; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0;
+}
+.db-symbol-haupt { background: #dbeafe; }
+.db-symbol-extern { background: #f0fdf4; }
+.db-symbol-fehler { background: #fef2f2; }
+.db-name { font-size: 16px; font-weight: 600; color: #1f2937; }
+.db-pfad { font-size: 12px; color: #9ca3af; margin-top: 2px; font-family: monospace; word-break: break-all; }
+.karte-aktionen { display: flex; gap: 8px; flex-shrink: 0; }
+
+.karte-statistik {
+  display: flex; gap: 0; border-bottom: 1px solid #f1f5f9;
+}
+.stat-block {
+  flex: 1; padding: 14px 20px; text-align: center;
+  border-right: 1px solid #f1f5f9;
+}
+.stat-block:last-child { border-right: none; }
+.stat-zahl { font-size: 22px; font-weight: 700; color: #1e3a5f; }
+.stat-label { font-size: 12px; color: #9ca3af; margin-top: 2px; text-transform: uppercase; letter-spacing: 0.05em; }
+
+.karte-info { padding: 12px 24px; }
+.badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600;
+}
+.badge-aktiv { background: #dcfce7; color: #166534; }
+.badge-haupt { background: #dbeafe; color: #1d4ed8; }
+.badge-fehler { background: #fef2f2; color: #b91c1c; }
+.badge-verbunden-am { font-size: 12px; color: #9ca3af; margin-left: 8px; }
+
+/* Buttons */
+.btn {
+  padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 500;
+  border: none; cursor: pointer; transition: all 0.15s; text-decoration: none;
+  display: inline-flex; align-items: center; gap: 5px;
+}
+.btn-primary { background: #1e3a5f; color: white; }
+.btn-primary:hover { background: #2d4f78; }
+.btn-outline { background: white; color: #374151; border: 1.5px solid #d1d5db; }
+.btn-outline:hover { border-color: #9ca3af; background: #f9fafb; }
+.btn-danger { background: white; color: #b91c1c; border: 1.5px solid #fecaca; }
+.btn-danger:hover { background: #fef2f2; }
+.btn-sm { padding: 6px 11px; font-size: 12px; }
+
+/* Verknüpfen-Formular */
+.formular-karte {
+  background: white; border-radius: 16px; border: 2px dashed #d1d5db;
+  padding: 32px; margin-bottom: 16px; transition: border-color 0.2s;
+}
+.formular-karte:hover { border-color: #9ca3af; }
+.formular-karte h3 { font-size: 16px; font-weight: 600; color: #374151; margin-bottom: 20px; }
+
+.tabs { display: flex; gap: 0; border-bottom: 2px solid #e5e7eb; margin-bottom: 20px; }
+.tab {
+  padding: 8px 16px; font-size: 14px; font-weight: 500; color: #64748b;
+  cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px;
+  background: none; border-top: none; border-left: none; border-right: none;
+}
+.tab.aktiv { color: #1e3a5f; border-bottom-color: #1e3a5f; }
+.tab-inhalt { display: none; }
+.tab-inhalt.aktiv { display: block; }
+
+.feld { margin-bottom: 16px; }
+label.feld-label { display: block; font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+input[type="text"], input[type="file"] {
+  width: 100%; padding: 10px 14px; border: 1.5px solid #d1d5db;
+  border-radius: 9px; font-size: 14px; color: #1f2937; outline: none;
+  transition: border-color 0.2s; background: white; font-family: inherit;
+}
+input[type="text"]:focus { border-color: #1e3a5f; }
+
+.upload-bereich {
+  border: 2px dashed #d1d5db; border-radius: 12px; padding: 24px;
+  text-align: center; cursor: pointer; transition: all 0.2s; background: #f9fafb;
+}
+.upload-bereich:hover, .upload-bereich.aktiv { border-color: #1e3a5f; background: #f0f4f8; }
+.upload-bereich input[type="file"] { display: none; }
+.upload-symbol { font-size: 28px; margin-bottom: 8px; }
+.upload-text { font-size: 14px; font-weight: 500; color: #374151; }
+.upload-hinweis { font-size: 12px; color: #9ca3af; margin-top: 4px; }
+.datei-name { font-size: 13px; color: #1e3a5f; font-weight: 500; margin-top: 8px; }
+.felder-reihe { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+/* Toast */
+.toast {
+  position: fixed; bottom: 24px; right: 24px; z-index: 1000;
+  padding: 14px 20px; border-radius: 12px; font-size: 14px; font-weight: 500;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.12); max-width: 380px;
+  animation: einblenden 0.2s ease-out;
+  display: none;
+}
+.toast.aktiv { display: block; }
+.toast-erfolg { background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; }
+.toast-fehler { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; }
+@keyframes einblenden { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* Leere Liste */
+.leer-hinweis { text-align: center; padding: 32px; color: #9ca3af; font-size: 14px; }
+
+.abschnitt-titel {
+  font-size: 13px; font-weight: 700; color: #9ca3af;
+  text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 12px;
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="header-logo">⚖ Anwalts-Assistent</div>
+  <div style="display:flex;gap:8px">
+    <a href="/chat" class="nav-btn">← Zurück zum Chat</a>
+    <a href="/importieren" class="nav-btn">+ Dokument importieren</a>
+  </div>
+</header>
+
+<div class="inhalt">
+  <h2>Datenbanken verwalten</h2>
+  <p class="unterzeile">
+    Verknüpfen Sie bestehende Schriftsatz-Datenbanken — der Agent durchsucht alle automatisch.
+  </p>
+
+  <!-- ── Verbundene Datenbanken ── -->
+  <div class="abschnitt-titel">Verbundene Datenbanken</div>
+
+  {% for db in datenbanken %}
+  <div class="karte" id="db-karte-{{ db.id }}">
+    <div class="karte-kopf">
+      <div class="karte-kopf-links">
+        <div class="db-symbol {% if not db.erreichbar %}db-symbol-fehler{% elif db.ist_haupt %}db-symbol-haupt{% else %}db-symbol-extern{% endif %}">
+          {% if not db.erreichbar %}⚠{% elif db.ist_haupt %}🏠{% else %}🗄{% endif %}
+        </div>
+        <div>
+          <div class="db-name">{{ db.name }}</div>
+          <div class="db-pfad">{{ db.pfad }}</div>
+        </div>
+      </div>
+      <div class="karte-aktionen">
+        {% if not db.ist_haupt %}
+          <button class="btn btn-sm btn-outline" onclick="importierenBestaetigen({{ db.id }}, '{{ db.name }}')">
+            ⬇ In Hauptdb importieren
+          </button>
+          <button class="btn btn-sm btn-danger" onclick="trennenBestaetigen({{ db.id }}, '{{ db.name }}')">
+            Trennen
+          </button>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="karte-statistik">
+      <div class="stat-block">
+        <div class="stat-zahl">{{ db.statistik.faelle }}</div>
+        <div class="stat-label">Fälle</div>
+      </div>
+      <div class="stat-block">
+        <div class="stat-zahl">{{ db.statistik.schriftsaetze }}</div>
+        <div class="stat-label">Schriftsätze</div>
+      </div>
+      <div class="stat-block">
+        <div class="stat-zahl">{{ db.id }}</div>
+        <div class="stat-label">Datenbank-ID</div>
+      </div>
+    </div>
+
+    <div class="karte-info">
+      {% if db.ist_haupt %}
+        <span class="badge badge-haupt">🏠 Hauptdatenbank</span>
+      {% elif db.erreichbar %}
+        <span class="badge badge-aktiv">✓ Aktiv</span>
+      {% else %}
+        <span class="badge badge-fehler">✗ Datei nicht gefunden</span>
+      {% endif %}
+      {% if db.verbunden_am %}
+        <span class="badge-verbunden-am">Verknüpft am {{ db.verbunden_am[:10] }}</span>
+      {% endif %}
+      {% if db.statistik.fehler %}
+        <span style="font-size:12px;color:#b91c1c;margin-left:8px">Fehler: {{ db.statistik.fehler }}</span>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+
+  <!-- ── Neue Datenbank verknüpfen ── -->
+  <div style="margin-top:32px" class="abschnitt-titel">Datenbank verknüpfen</div>
+
+  <div class="formular-karte">
+    <h3>Bestehende Datenbank hinzufügen</h3>
+
+    <div class="tabs">
+      <button class="tab aktiv" onclick="tabWechseln('upload', this)">📁 Datei hochladen</button>
+      <button class="tab" onclick="tabWechseln('pfad', this)">🔗 Lokalen Pfad angeben</button>
+    </div>
+
+    <!-- Tab: Upload -->
+    <div id="tab-upload" class="tab-inhalt aktiv">
+      <div class="feld">
+        <label class="feld-label">Datenbankdatei (.db)</label>
+        <div class="upload-bereich" id="uploadBereich"
+             onclick="document.getElementById('dateiInput').click()"
+             ondragover="dragOver(event)" ondrop="dateiAbgelegt(event)" ondragleave="dragLeave(event)">
+          <input type="file" id="dateiInput" accept=".db,.sqlite,.sqlite3"
+                 onchange="dateiGewaehlt(this)">
+          <div class="upload-symbol">🗄</div>
+          <div class="upload-text">SQLite-Datenbankdatei hier ablegen oder klicken</div>
+          <div class="upload-hinweis">Unterstützt: .db, .sqlite, .sqlite3</div>
+          <div class="datei-name" id="dateiName"></div>
+        </div>
+      </div>
+      <div class="felder-reihe">
+        <div class="feld">
+          <label class="feld-label">Name <span style="font-weight:400;text-transform:none;letter-spacing:0;font-size:11px;color:#9ca3af">(optional)</span></label>
+          <input type="text" id="uploadName" placeholder="z.B. Archiv 2022">
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="verknuepfenUpload()">Datenbank verknüpfen</button>
+    </div>
+
+    <!-- Tab: Pfad -->
+    <div id="tab-pfad" class="tab-inhalt">
+      <div class="feld">
+        <label class="feld-label">Dateipfad</label>
+        <input type="text" id="pfadEingabe"
+               placeholder="/Users/anwalt/Dokumente/archiv_2022.db">
+        <div style="font-size:12px;color:#9ca3af;margin-top:4px">
+          Absoluter Pfad zur SQLite-Datenbankdatei auf diesem Computer.
+        </div>
+      </div>
+      <div class="feld">
+        <label class="feld-label">Name <span style="font-weight:400;text-transform:none;letter-spacing:0;font-size:11px;color:#9ca3af">(optional)</span></label>
+        <input type="text" id="pfadName" placeholder="z.B. Alte Mandate 2021">
+      </div>
+      <button class="btn btn-primary" onclick="verknuepfenPfad()">Datenbank verknüpfen</button>
+    </div>
+  </div>
+
+  <!-- Erklärung -->
+  <div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:12px;padding:16px 20px;font-size:13px;color:#0369a1;line-height:1.7">
+    <strong>Wie funktioniert das?</strong><br>
+    Verknüpfte Datenbanken werden bei jeder Suche automatisch mitdurchsucht.
+    Die Suchergebnisse zeigen an, aus welcher Datenbank ein Treffer stammt (<code>DB 0</code>, <code>DB 1</code>, …).
+    Die Originaldateien werden dabei <strong>nicht verändert</strong>.<br><br>
+    Mit <strong>„In Hauptdb importieren"</strong> werden alle Inhalte dauerhaft in die Hauptdatenbank kopiert
+    — danach kann die Verknüpfung getrennt werden.
+  </div>
+</div>
+
+<!-- Toast-Nachrichten -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Tabs ──────────────────────────────────────────────────────────────────
+
+function tabWechseln(id, btn) {
+  document.querySelectorAll(".tab-inhalt").forEach(el => el.classList.remove("aktiv"));
+  document.querySelectorAll(".tab").forEach(el => el.classList.remove("aktiv"));
+  document.getElementById("tab-" + id).classList.add("aktiv");
+  btn.classList.add("aktiv");
+}
+
+// ── Upload ────────────────────────────────────────────────────────────────
+
+function dragOver(e) { e.preventDefault(); document.getElementById("uploadBereich").classList.add("aktiv"); }
+function dragLeave() { document.getElementById("uploadBereich").classList.remove("aktiv"); }
+function dateiAbgelegt(e) {
+  e.preventDefault();
+  document.getElementById("uploadBereich").classList.remove("aktiv");
+  if (e.dataTransfer.files.length > 0) {
+    document.getElementById("dateiInput").files = e.dataTransfer.files;
+    dateiGewaehlt(document.getElementById("dateiInput"));
+  }
+}
+function dateiGewaehlt(input) {
+  if (input.files.length > 0) {
+    const name = input.files[0].name;
+    document.getElementById("dateiName").textContent = "✓ " + name;
+    if (!document.getElementById("uploadName").value) {
+      document.getElementById("uploadName").value = name.replace(/\.[^.]+$/, "");
+    }
+  }
+}
+
+async function verknuepfenUpload() {
+  const input = document.getElementById("dateiInput");
+  if (!input.files.length) { toast("Bitte zuerst eine Datei auswählen.", false); return; }
+  const formData = new FormData();
+  formData.append("datei", input.files[0]);
+  formData.append("name", document.getElementById("uploadName").value);
+  await sendeVerknuepfung(formData, true);
+}
+
+async function verknuepfenPfad() {
+  const pfad = document.getElementById("pfadEingabe").value.trim();
+  if (!pfad) { toast("Bitte einen Dateipfad eingeben.", false); return; }
+  const formData = new FormData();
+  formData.append("pfad", pfad);
+  formData.append("name", document.getElementById("pfadName").value);
+  await sendeVerknuepfung(formData, false);
+}
+
+async function sendeVerknuepfung(formData, mitDatei) {
+  try {
+    const resp = await fetch("/api/db/verknuepfen", { method: "POST", body: formData });
+    const daten = await resp.json();
+    if (daten.erfolg) {
+      toast(daten.meldung, true);
+      setTimeout(() => location.reload(), 1800);
+    } else {
+      toast(daten.meldung, false);
+    }
+  } catch (e) {
+    toast("Fehler: " + e, false);
+  }
+}
+
+// ── Trennen ───────────────────────────────────────────────────────────────
+
+function trennenBestaetigen(dbId, name) {
+  if (!confirm(`Datenbank »${name}« wirklich trennen?\n\nDie Datei wird nicht gelöscht.`)) return;
+  fetch("/api/db/trennen", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ db_id: dbId }),
+  })
+  .then(r => r.json())
+  .then(d => {
+    toast(d.meldung, d.erfolg);
+    if (d.erfolg) setTimeout(() => location.reload(), 1200);
+  });
+}
+
+// ── Importieren ───────────────────────────────────────────────────────────
+
+function importierenBestaetigen(dbId, name) {
+  if (!confirm(
+    `Alle Inhalte von »${name}« in die Hauptdatenbank kopieren?\n\n` +
+    `Die Originaldatei wird nicht verändert.\n` +
+    `Fälle mit bereits vorhandener Fallnummer werden mit „_imp" umbenannt.`
+  )) return;
+
+  fetch("/api/db/importieren", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ db_id: dbId }),
+  })
+  .then(r => r.json())
+  .then(d => {
+    toast(d.meldung, d.erfolg);
+    if (d.erfolg) setTimeout(() => location.reload(), 2000);
+  });
+}
+
+// ── Toast ─────────────────────────────────────────────────────────────────
+
+let toastTimer;
+function toast(nachricht, erfolg) {
+  const el = document.getElementById("toast");
+  el.textContent = (erfolg ? "✓ " : "⚠ ") + nachricht;
+  el.className = "toast aktiv " + (erfolg ? "toast-erfolg" : "toast-fehler");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("aktiv"), 4000);
+}
+</script>
+</body>
+</html>

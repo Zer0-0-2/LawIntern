@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Anwalts-Assistent</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: #f8fafc;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Header ── */
+header {
+  height: 60px;
+  background: #1e3a5f;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  flex-shrink: 0;
+  z-index: 10;
+}
+.header-logo { display: flex; align-items: center; gap: 10px; color: white; }
+.header-logo span { font-size: 22px; }
+.header-logo h1 { font-size: 17px; font-weight: 600; letter-spacing: -0.2px; }
+.header-rechts { display: flex; align-items: center; gap: 12px; }
+.nav-btn {
+  padding: 7px 14px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  border: none;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+.nav-btn-ghost {
+  background: rgba(255,255,255,0.12);
+  color: white;
+}
+.nav-btn-ghost:hover { background: rgba(255,255,255,0.2); }
+.nav-btn-white {
+  background: rgba(255,255,255,0.15);
+  color: white;
+  border: 1px solid rgba(255,255,255,0.3);
+}
+.nav-btn-white:hover { background: rgba(255,255,255,0.25); }
+
+/* ── Layout ── */
+.hauptbereich {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+}
+
+/* ── Seitenleiste ── */
+.seitenleiste {
+  width: 280px;
+  background: #1e3a5f;
+  border-right: 1px solid rgba(255,255,255,0.08);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+.seitenleiste-kopf {
+  padding: 16px 16px 8px;
+}
+.seitenleiste-titel {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.45);
+  padding: 0 4px 8px;
+}
+.fall-suche {
+  width: 100%;
+  padding: 9px 12px;
+  background: rgba(255,255,255,0.1);
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 8px;
+  color: white;
+  font-size: 14px;
+  outline: none;
+}
+.fall-suche::placeholder { color: rgba(255,255,255,0.4); }
+.fall-suche:focus { background: rgba(255,255,255,0.15); }
+
+.faelle-liste {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+}
+.faelle-liste::-webkit-scrollbar { width: 4px; }
+.faelle-liste::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 2px; }
+
+.fall-eintrag {
+  position: relative;
+  padding: 10px 36px 10px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s, opacity 0.2s;
+  margin-bottom: 2px;
+}
+.fall-eintrag:hover { background: rgba(255,255,255,0.1); }
+.fall-eintrag.fall-inaktiv { opacity: 0.45; }
+.fall-eintrag.fall-inaktiv:hover { opacity: 0.7; }
+
+.fall-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: rgba(255,255,255,0.9);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-right: 4px;
+}
+.fall-meta {
+  font-size: 12px;
+  color: rgba(255,255,255,0.45);
+  margin-top: 2px;
+}
+.fall-badge {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-left: 4px;
+}
+.badge-aktiv { background: rgba(34,197,94,0.2); color: #4ade80; }
+.badge-abgeschlossen { background: rgba(148,163,184,0.2); color: #94a3b8; }
+
+/* Fall-Status-Toggle-Button */
+.fall-status-btn {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: rgba(255,255,255,0.35);
+  cursor: pointer;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.15s, background 0.15s, color 0.15s;
+  padding: 0;
+  line-height: 1;
+}
+.fall-eintrag:hover .fall-status-btn { opacity: 1; }
+.fall-status-btn:hover { background: rgba(255,255,255,0.15); color: white; }
+.fall-status-btn:disabled { cursor: default; opacity: 0.3 !important; }
+
+.keine-faelle {
+  color: rgba(255,255,255,0.35);
+  font-size: 13px;
+  text-align: center;
+  padding: 24px;
+}
+.seitenleiste-fuss {
+  padding: 12px;
+  border-top: 1px solid rgba(255,255,255,0.08);
+}
+.importieren-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 9px;
+  background: rgba(255,255,255,0.1);
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 8px;
+  color: rgba(255,255,255,0.8);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+.importieren-btn:hover { background: rgba(255,255,255,0.18); }
+
+/* ── Chat-Bereich ── */
+.chat-bereich {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.nachrichten {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px;
+  scroll-behavior: smooth;
+}
+.nachrichten::-webkit-scrollbar { width: 6px; }
+.nachrichten::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+
+/* Begrüßung */
+.begruesssung {
+  text-align: center;
+  padding: 48px 24px;
+  color: #64748b;
+}
+.begruesssung .symbol { font-size: 48px; margin-bottom: 16px; }
+.begruesssung h2 { font-size: 22px; font-weight: 600; color: #1e3a5f; margin-bottom: 8px; }
+.begruesssung p { font-size: 15px; line-height: 1.6; max-width: 400px; margin: 0 auto; }
+.beispiel-fragen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 24px;
+}
+.beispiel-btn {
+  padding: 8px 14px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 20px;
+  font-size: 13px;
+  color: #374151;
+  cursor: pointer;
+  background: white;
+  transition: all 0.15s;
+}
+.beispiel-btn:hover {
+  border-color: #1e3a5f;
+  color: #1e3a5f;
+  background: #f0f4f8;
+}
+
+/* Nachrichten-Blasen */
+.nachricht {
+  display: flex;
+  margin-bottom: 20px;
+  animation: einblenden 0.2s ease-out;
+}
+@keyframes einblenden { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.nachricht.nutzer { flex-direction: row-reverse; }
+.blase {
+  max-width: 72%;
+  padding: 14px 18px;
+  border-radius: 16px;
+  font-size: 15px;
+  line-height: 1.65;
+}
+.nutzer .blase {
+  background: #1e3a5f;
+  color: white;
+  border-bottom-right-radius: 4px;
+}
+.assistent .blase {
+  background: white;
+  color: #1f2937;
+  border: 1px solid #e5e7eb;
+  border-bottom-left-radius: 4px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+}
+.blase p { margin-bottom: 8px; }
+.blase p:last-child { margin-bottom: 0; }
+.blase strong { font-weight: 600; }
+.blase code {
+  font-family: "SF Mono", Monaco, monospace;
+  font-size: 13px;
+  background: #f1f5f9;
+  padding: 2px 5px;
+  border-radius: 4px;
+}
+.blase ul, .blase ol { padding-left: 20px; margin: 6px 0; }
+.blase li { margin-bottom: 3px; }
+.blase h3 { font-size: 15px; font-weight: 600; margin-bottom: 6px; color: #1e3a5f; }
+
+/* Arbeits-Indikator (unified) */
+.arbeits-indikator {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 20px;
+  animation: einblenden 0.2s ease-out;
+  min-height: 40px;
+}
+.arbeits-punkte {
+  display: flex;
+  gap: 5px;
+  padding: 14px 18px;
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  border-bottom-left-radius: 4px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+}
+.arbeits-punkt {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: #94a3b8;
+  animation: springen 1.2s ease-in-out infinite;
+}
+.arbeits-punkt:nth-child(2) { animation-delay: 0.15s; }
+.arbeits-punkt:nth-child(3) { animation-delay: 0.3s; }
+@keyframes springen { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-5px)} }
+
+.arbeits-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  border-radius: 20px;
+  font-size: 13px;
+  color: #0369a1;
+}
+.arbeits-status-punkt {
+  width: 8px; height: 8px;
+  background: #38bdf8;
+  border-radius: 50%;
+  flex-shrink: 0;
+  animation: pulsieren 1.2s ease-in-out infinite;
+}
+@keyframes pulsieren { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(0.7)} }
+
+/* ── Eingabebereich ── */
+.eingabe-bereich {
+  padding: 16px 24px 20px;
+  background: white;
+  border-top: 1px solid #e5e7eb;
+  flex-shrink: 0;
+}
+.eingabe-zeile {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  background: #f8fafc;
+  border: 1.5px solid #d1d5db;
+  border-radius: 14px;
+  padding: 10px 10px 10px 16px;
+  transition: border-color 0.2s;
+}
+.eingabe-zeile:focus-within { border-color: #1e3a5f; }
+textarea {
+  flex: 1;
+  border: none;
+  background: transparent;
+  font-size: 15px;
+  font-family: inherit;
+  resize: none;
+  outline: none;
+  min-height: 24px;
+  max-height: 140px;
+  line-height: 1.5;
+  color: #1f2937;
+}
+textarea::placeholder { color: #9ca3af; }
+.senden-btn {
+  width: 38px; height: 38px;
+  background: #1e3a5f;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background 0.15s, opacity 0.15s;
+}
+.senden-btn:hover { background: #2d4f78; }
+.senden-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.senden-btn svg { width: 18px; height: 18px; }
+
+/* Status-Zeile unter dem Eingabefeld */
+.eingabe-status {
+  font-size: 12px;
+  text-align: center;
+  margin-top: 8px;
+  height: 16px;
+}
+.status-idle { color: #9ca3af; }
+.status-busy {
+  color: #0369a1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.status-busy-punkt {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: #38bdf8;
+  display: inline-block;
+  animation: pulsieren 1.2s ease-in-out infinite;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-logo">
+    <span>⚖</span>
+    <h1>Anwalts-Assistent</h1>
+  </div>
+  <div class="header-rechts">
+    <a href="/datenbanken" class="nav-btn nav-btn-ghost">Datenbanken</a>
+    <a href="/importieren" class="nav-btn nav-btn-ghost">+ Dokument importieren</a>
+    <button onclick="kontextLoeschen()" class="nav-btn nav-btn-ghost" title="Gespräch zurücksetzen">Gespräch löschen</button>
+    <a href="/abmelden" class="nav-btn nav-btn-white">Abmelden</a>
+  </div>
+</header>
+
+<div class="hauptbereich">
+
+  <!-- Seitenleiste: Fälle -->
+  <div class="seitenleiste">
+    <div class="seitenleiste-kopf">
+      <div class="seitenleiste-titel">Fälle</div>
+      <input type="text" class="fall-suche" id="fallSuche"
+             placeholder="Fall suchen …" oninput="faelleDurchsuchen(this.value)">
+    </div>
+
+    <div class="faelle-liste" id="faelleListe">
+      {% if faelle %}
+        {% for fall in faelle %}
+        <div class="fall-eintrag {% if fall.status == 'abgeschlossen' %}fall-inaktiv{% endif %}"
+             data-name="{{ fall.mandant }}" data-nr="{{ fall.fall_nummer }}"
+             data-status="{{ fall.status }}"
+             onclick="fallAuswählen('{{ fall.fall_nummer }}', '{{ fall.mandant }}')">
+          <div class="fall-name">
+            {{ fall.mandant }}
+            <span class="fall-badge badge-{{ fall.status }}">{{ fall.status }}</span>
+          </div>
+          <div class="fall-meta">
+            {{ fall.fall_nummer }}{% if fall.rechtsgebiet %} · {{ fall.rechtsgebiet }}{% endif %}
+            · {{ fall.anzahl }} Schriftsatz{% if fall.anzahl != 1 %}e{% endif %}
+          </div>
+          <button class="fall-status-btn"
+                  title="{{ 'Fall reaktivieren' if fall.status == 'abgeschlossen' else 'Fall abschließen' }}"
+                  onclick="fallStatusToggle(event, '{{ fall.fall_nummer }}', this)">
+            {{ '↩' if fall.status == 'abgeschlossen' else '✓' }}
+          </button>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="keine-faelle">Noch keine Fälle angelegt.<br>Importieren Sie Ihren ersten Schriftsatz.</div>
+      {% endif %}
+    </div>
+
+    <div class="seitenleiste-fuss">
+      <a href="/importieren" class="importieren-btn">
+        <span>＋</span> Schriftsatz importieren
+      </a>
+    </div>
+  </div>
+
+  <!-- Chat-Bereich -->
+  <div class="chat-bereich">
+    <div class="nachrichten" id="nachrichten">
+      <div class="begruesssung" id="begruesssung">
+        <div class="symbol">⚖</div>
+        <h2 id="begruessungsTitel">Willkommen beim Anwalts-Assistenten</h2>
+        <p id="begruessungsText">Ich durchsuche Ihre Schriftsätze und fasse Inhalte zusammen. Alle Daten bleiben auf Ihrem Computer.</p>
+        <div class="beispiel-fragen">
+          <button class="beispiel-btn" onclick="beispielFrage(this)">Alle aktiven Fälle anzeigen</button>
+          <button class="beispiel-btn" onclick="beispielFrage(this)">Welche Klageschriften haben wir?</button>
+          <button class="beispiel-btn" onclick="beispielFrage(this)">Suche nach Rücktritt und Nachfrist</button>
+          <button class="beispiel-btn" onclick="beispielFrage(this)">Was sind unsere Mietrechtsfälle?</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="eingabe-bereich">
+      <div class="eingabe-zeile">
+        <textarea id="eingabe" placeholder="Frage eingeben … (Enter zum Senden, Umschalt+Enter für Zeilenumbruch)"
+                  rows="1" onkeydown="eingabeEnter(event)" oninput="eingabeGröße(this)"></textarea>
+        <button class="senden-btn" id="sendenBtn" onclick="nachrichtSenden()" title="Senden">
+          <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="22" y1="2" x2="11" y2="13"></line>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+          </svg>
+        </button>
+      </div>
+      <div class="eingabe-status">
+        <div class="status-idle" id="statusIdle">Enter = Senden · Umschalt+Enter = Zeilenumbruch</div>
+        <div class="status-busy" id="statusBusy" style="display:none">
+          <span class="status-busy-punkt"></span>
+          <span id="statusBusyText">Assistent arbeitet …</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let verlauf = JSON.parse(sessionStorage.getItem("chatVerlauf") || "[]");
+let beschäftigt = false;
+let arbeitEl = null; // aktueller Arbeits-Indikator im Chat
+
+// ── Eingabe-Handling ──────────────────────────────────────────────────────
+
+function eingabeEnter(e) {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    nachrichtSenden();
+  }
+}
+
+function eingabeGröße(ta) {
+  ta.style.height = "auto";
+  ta.style.height = Math.min(ta.scrollHeight, 140) + "px";
+}
+
+function beispielFrage(btn) {
+  document.getElementById("eingabe").value = btn.textContent;
+  nachrichtSenden();
+}
+
+function fallAuswählen(fallNr, mandant) {
+  document.getElementById("eingabe").value = `Was sind die Schriftsätze in Fall ${fallNr} (${mandant})?`;
+  document.getElementById("eingabe").focus();
+}
+
+// ── Status-Leiste ─────────────────────────────────────────────────────────
+
+function statusAnzeigen(text) {
+  document.getElementById("statusIdle").style.display = "none";
+  document.getElementById("statusBusy").style.display = "flex";
+  document.getElementById("statusBusyText").textContent = text;
+}
+
+function statusZurücksetzen() {
+  document.getElementById("statusIdle").style.display = "";
+  document.getElementById("statusBusy").style.display = "none";
+}
+
+// ── Arbeits-Indikator im Chat ─────────────────────────────────────────────
+
+function arbeitDots() {
+  if (arbeitEl) return;
+  arbeitEl = document.createElement("div");
+  arbeitEl.className = "arbeits-indikator";
+  arbeitEl.innerHTML = `<div class="arbeits-punkte">
+    <div class="arbeits-punkt"></div>
+    <div class="arbeits-punkt"></div>
+    <div class="arbeits-punkt"></div>
+  </div>`;
+  document.getElementById("nachrichten").appendChild(arbeitEl);
+  nachrichtenScrollen();
+}
+
+function arbeitStatus(text) {
+  if (!arbeitEl) {
+    arbeitEl = document.createElement("div");
+    arbeitEl.className = "arbeits-indikator";
+    document.getElementById("nachrichten").appendChild(arbeitEl);
+  }
+  arbeitEl.innerHTML = `<div class="arbeits-status">
+    <div class="arbeits-status-punkt"></div>
+    <span>🔍 ${text} …</span>
+  </div>`;
+  nachrichtenScrollen();
+}
+
+function arbeitEnde() {
+  if (arbeitEl) { arbeitEl.remove(); arbeitEl = null; }
+}
+
+// ── Nachrichten senden ────────────────────────────────────────────────────
+
+async function nachrichtSenden() {
+  const eingabe = document.getElementById("eingabe");
+  const text = eingabe.value.trim();
+  if (!text || beschäftigt) return;
+
+  const begr = document.getElementById("begruesssung");
+  if (begr) begr.remove();
+
+  nutzerNachrichtAnzeigen(text);
+  eingabe.value = "";
+  eingabe.style.height = "auto";
+  beschäftigt = true;
+  document.getElementById("sendenBtn").disabled = true;
+  statusAnzeigen("Assistent arbeitet …");
+  arbeitDots();
+
+  let assistentBlase = null;
+  let antwortText = "";
+
+  try {
+    const antwort = await fetch("/api/frage", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ frage: text, verlauf: verlauf }),
+    });
+
+    const leser = antwort.body.getReader();
+    const decoder = new TextDecoder();
+    let puffer = "";
+    let streamFertig = false;
+
+    while (!streamFertig) {
+      const { done, value } = await leser.read();
+      if (done) break;
+
+      puffer += decoder.decode(value, { stream: true });
+      const zeilen = puffer.split("\n");
+      puffer = zeilen.pop();
+
+      for (const zeile of zeilen) {
+        if (!zeile.startsWith("data: ")) continue;
+        const roh = zeile.slice(6);
+        if (roh === "[FERTIG]") { streamFertig = true; break; }
+        try {
+          const ereignis = JSON.parse(roh);
+          const typ = ereignis[0];
+
+          if (typ === "status") {
+            arbeitStatus(ereignis[1]);
+            statusAnzeigen(ereignis[1] + " …");
+
+          } else if (typ === "denkt") {
+            arbeitEnde();
+            arbeitDots();
+            statusAnzeigen("Assistent arbeitet …");
+
+          } else if (typ === "antwort") {
+            arbeitEnde();
+            antwortText = ereignis[1];
+            if (!assistentBlase) {
+              assistentBlase = assistentNachrichtAnzeigen(antwortText);
+            } else {
+              assistentBlase.innerHTML = markdownRendern(antwortText);
+            }
+            nachrichtenScrollen();
+
+          } else if (typ === "fehler") {
+            arbeitEnde();
+            fehlerAnzeigen(ereignis[1]);
+          }
+        } catch (_) {}
+      }
+    }
+  } catch (e) {
+    arbeitEnde();
+    fehlerAnzeigen("Verbindungsfehler. Ist Ollama gestartet?");
+  } finally {
+    // Immer aufräumen, egal was passiert
+    arbeitEnde();
+    beschäftigt = false;
+    document.getElementById("sendenBtn").disabled = false;
+    statusZurücksetzen();
+    nachrichtenScrollen();
+  }
+
+  if (antwortText) {
+    verlauf.push({ role: "user", content: text });
+    verlauf.push({ role: "assistant", content: antwortText });
+    if (verlauf.length > 20) verlauf = verlauf.slice(-20);
+    sessionStorage.setItem("chatVerlauf", JSON.stringify(verlauf));
+  }
+}
+
+// ── Anzeige-Helfer ────────────────────────────────────────────────────────
+
+function nutzerNachrichtAnzeigen(text) {
+  const el = document.createElement("div");
+  el.className = "nachricht nutzer";
+  el.innerHTML = `<div class="blase">${text.replace(/</g, "&lt;").replace(/\n/g, "<br>")}</div>`;
+  document.getElementById("nachrichten").appendChild(el);
+  nachrichtenScrollen();
+}
+
+function assistentNachrichtAnzeigen(text) {
+  const el = document.createElement("div");
+  el.className = "nachricht assistent";
+  el.innerHTML = `<div class="blase">${markdownRendern(text)}</div>`;
+  document.getElementById("nachrichten").appendChild(el);
+  nachrichtenScrollen();
+  return el.querySelector(".blase");
+}
+
+function fehlerAnzeigen(text) {
+  const el = document.createElement("div");
+  el.className = "nachricht assistent";
+  el.innerHTML = `<div class="blase" style="background:#fef2f2;border-color:#fecaca;color:#b91c1c">
+    ⚠ ${text.replace(/</g, "&lt;").replace(/\n/g, "<br>")}
+  </div>`;
+  document.getElementById("nachrichten").appendChild(el);
+}
+
+function systemFehlerAnzeigen(html) {
+  // Permanenter Banner oben im Chat (nur einmal)
+  if (document.getElementById("systemFehlerBanner")) return;
+  const el = document.createElement("div");
+  el.id = "systemFehlerBanner";
+  el.style.cssText = "background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;border-radius:10px;padding:12px 16px;font-size:13px;margin-bottom:16px;";
+  el.innerHTML = `⚠ ${html}`;
+  document.getElementById("nachrichten").prepend(el);
+}
+
+function nachrichtenScrollen() {
+  const el = document.getElementById("nachrichten");
+  el.scrollTop = el.scrollHeight;
+}
+
+// ── Fall-Status-Toggle ────────────────────────────────────────────────────
+
+async function fallStatusToggle(event, fallNr, btn) {
+  event.stopPropagation();
+  const eintrag = btn.closest(".fall-eintrag");
+  const aktuellerStatus = eintrag.dataset.status;
+  const neuerStatus = aktuellerStatus === "aktiv" ? "abgeschlossen" : "aktiv";
+
+  btn.disabled = true;
+  try {
+    const resp = await fetch("/api/fall/status", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fall_nummer: fallNr, status: neuerStatus }),
+    });
+    const daten = await resp.json();
+    if (!daten.erfolg) return;
+
+    // DOM aktualisieren
+    eintrag.dataset.status = neuerStatus;
+    eintrag.classList.toggle("fall-inaktiv", neuerStatus === "abgeschlossen");
+
+    const badge = eintrag.querySelector(".fall-badge");
+    badge.textContent = neuerStatus;
+    badge.className = `fall-badge badge-${neuerStatus}`;
+
+    btn.textContent = neuerStatus === "aktiv" ? "✓" : "↩";
+    btn.title = neuerStatus === "aktiv" ? "Fall abschließen" : "Fall reaktivieren";
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// ── Markdown-Renderer (minimal) ───────────────────────────────────────────
+
+function markdownRendern(text) {
+  let html = text.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  html = html.replace(/^### (.+)$/gm, "<h3>$1</h3>");
+  html = html.replace(/^## (.+)$/gm, "<h3>$1</h3>");
+  html = html.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+  html = html.replace(/\*(.+?)\*/g, "<em>$1</em>");
+  html = html.replace(/`(.+?)`/g, "<code>$1</code>");
+  html = html.replace(/^[-•] (.+)$/gm, "<li>$1</li>");
+  html = html.replace(/^(\d+)\. (.+)$/gm, "<li>$2</li>");
+  html = html.replace(/(<li>[\s\S]*?<\/li>)(?![\s\S]*<li>)/g, (m) => `<ul>${m}</ul>`);
+  html = html.replace(/\n\n+/g, "</p><p>");
+  html = "<p>" + html + "</p>";
+  html = html.replace(/\n/g, "<br>");
+  html = html.replace(/<p><\/p>/g, "");
+  return html;
+}
+
+// ── Kontext-Verwaltung ────────────────────────────────────────────────────
+
+function kontextLoeschen() {
+  verlauf = [];
+  sessionStorage.removeItem("chatVerlauf");
+  // Seite neu laden damit die Begrüßung wieder erscheint
+  location.reload();
+}
+
+function chatWiederherstellen() {
+  if (verlauf.length === 0) return;
+
+  // Begrüßungsbildschirm entfernen
+  const begr = document.getElementById("begruesssung");
+  if (begr) begr.remove();
+
+  // Trennlinie
+  const sep = document.createElement("div");
+  sep.style.cssText = "text-align:center;font-size:11px;color:#cbd5e1;margin:4px 0 20px;user-select:none;";
+  sep.textContent = "— Wiederhergestelltes Gespräch —";
+  document.getElementById("nachrichten").appendChild(sep);
+
+  // Nachrichten rekonstruieren
+  for (const msg of verlauf) {
+    if (msg.role === "user") {
+      nutzerNachrichtAnzeigen(msg.content);
+    } else if (msg.role === "assistant") {
+      assistentNachrichtAnzeigen(msg.content);
+    }
+  }
+
+  nachrichtenScrollen();
+}
+
+// ── Initialisierung beim Laden ────────────────────────────────────────────
+
+(function init() {
+  // Vorheriges Gespräch wiederherstellen
+  chatWiederherstellen();
+
+  // Ollama-Status prüfen
+  fetch("/api/ollama-status")
+    .then(r => r.json())
+    .then(d => {
+      if (!d.erreichbar) {
+        systemFehlerAnzeigen(
+          `Ollama ist nicht erreichbar (${d.modell}). Bitte starten Sie Ollama: <code>ollama serve</code>`
+        );
+      } else if (!d.modell_vorhanden) {
+        systemFehlerAnzeigen(
+          `Modell <strong>${d.modell}</strong> nicht gefunden. Bitte ausführen: <code>ollama pull ${d.modell}</code>`
+        );
+      }
+    })
+    .catch(() => {});
+})();
+
+// ── Fall-Suche in Seitenleiste ────────────────────────────────────────────
+
+function faelleDurchsuchen(suche) {
+  const einträge = document.querySelectorAll(".fall-eintrag");
+  const s = suche.toLowerCase();
+  einträge.forEach(el => {
+    const name = (el.dataset.name + " " + el.dataset.nr).toLowerCase();
+    el.style.display = name.includes(s) ? "" : "none";
+  });
+}
+</script>
+</body>
+</html>

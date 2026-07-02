@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Importieren — Anwalts-Assistent</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: #f8fafc;
+  min-height: 100vh;
+}
+header {
+  height: 60px;
+  background: #1e3a5f;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+}
+.header-logo { display: flex; align-items: center; gap: 10px; color: white; font-size: 17px; font-weight: 600; }
+.nav-links { display: flex; gap: 8px; }
+.nav-btn {
+  padding: 7px 14px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  border: none;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.nav-btn-ghost { background: rgba(255,255,255,0.12); color: white; }
+.nav-btn-ghost:hover { background: rgba(255,255,255,0.2); }
+
+.inhalt {
+  max-width: 780px;
+  margin: 40px auto;
+  padding: 0 24px;
+}
+h2 { font-size: 24px; font-weight: 700; color: #1e3a5f; margin-bottom: 8px; }
+.unterzeile { font-size: 15px; color: #64748b; margin-bottom: 32px; }
+
+/* Meldungen */
+.meldung, .fehler-box {
+  padding: 14px 18px;
+  border-radius: 10px;
+  font-size: 14px;
+  margin-bottom: 24px;
+}
+.meldung { background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; }
+.fehler-box { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; }
+
+/* Tabs */
+.tabs {
+  display: flex;
+  gap: 0;
+  border-bottom: 2px solid #e5e7eb;
+  margin-bottom: 28px;
+}
+.tab {
+  padding: 10px 20px;
+  font-size: 15px;
+  font-weight: 500;
+  color: #64748b;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+  transition: all 0.15s;
+  background: none;
+  border-top: none;
+  border-left: none;
+  border-right: none;
+}
+.tab.aktiv { color: #1e3a5f; border-bottom-color: #1e3a5f; }
+.tab-inhalt { display: none; }
+.tab-inhalt.aktiv { display: block; }
+
+/* Formular */
+.karte {
+  background: white;
+  border-radius: 16px;
+  padding: 28px;
+  border: 1px solid #e5e7eb;
+  margin-bottom: 24px;
+}
+.karte h3 { font-size: 16px; font-weight: 600; color: #374151; margin-bottom: 20px; }
+.felder-reihe {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.feld { margin-bottom: 18px; }
+.feld.voll { grid-column: 1 / -1; }
+label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: #374151;
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+label .pflicht { color: #ef4444; margin-left: 3px; }
+label .optional { font-weight: 400; text-transform: none; letter-spacing: 0; color: #9ca3af; font-size: 12px; margin-left: 4px; }
+input[type="text"], input[type="date"], select, textarea {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1.5px solid #d1d5db;
+  border-radius: 9px;
+  font-size: 14px;
+  font-family: inherit;
+  color: #1f2937;
+  background: white;
+  outline: none;
+  transition: border-color 0.2s;
+}
+input:focus, select:focus, textarea:focus { border-color: #1e3a5f; }
+textarea { resize: vertical; min-height: 180px; }
+.datei-upload {
+  border: 2px dashed #d1d5db;
+  border-radius: 12px;
+  padding: 32px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: #f9fafb;
+}
+.datei-upload:hover, .datei-upload.aktiv {
+  border-color: #1e3a5f;
+  background: #f0f4f8;
+}
+.datei-upload input[type="file"] { display: none; }
+.upload-symbol { font-size: 36px; margin-bottom: 12px; }
+.upload-text { font-size: 15px; font-weight: 500; color: #374151; }
+.upload-hinweis { font-size: 13px; color: #9ca3af; margin-top: 4px; }
+.datei-name {
+  margin-top: 12px;
+  font-size: 14px;
+  color: #1e3a5f;
+  font-weight: 500;
+}
+.absenden-btn {
+  padding: 12px 28px;
+  background: #1e3a5f;
+  color: white;
+  border: none;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.absenden-btn:hover { background: #2d4f78; }
+.trenner { font-size: 13px; color: #9ca3af; text-align: center; margin: 16px 0; }
+select option[value="neu"] { font-weight: 600; }
+
+/* Neuer Fall Karte */
+.neuer-fall-karte { display: none; }
+.neuer-fall-karte.sichtbar { display: block; }
+</style>
+</head>
+<body>
+<header>
+  <div class="header-logo">⚖ Anwalts-Assistent</div>
+  <div class="nav-links">
+    <a href="/chat" class="nav-btn nav-btn-ghost">← Zurück zum Chat</a>
+  </div>
+</header>
+
+<div class="inhalt">
+  <h2>Dokument importieren</h2>
+  <p class="unterzeile">Fügen Sie neue Schriftsätze zur Datenbank hinzu — als Datei oder per Einfügen.</p>
+
+  {% if meldung %}
+  <div class="meldung">✓ {{ meldung }}</div>
+  {% endif %}
+  {% if fehler %}
+  <div class="fehler-box">⚠ {{ fehler }}</div>
+  {% endif %}
+
+  <div class="tabs">
+    <button class="tab aktiv" onclick="tabWechseln('schriftsatz', this)">Schriftsatz importieren</button>
+    <button class="tab" onclick="tabWechseln('fall', this)">Neuen Fall anlegen</button>
+  </div>
+
+  <!-- TAB: Schriftsatz importieren -->
+  <div id="tab-schriftsatz" class="tab-inhalt aktiv">
+    <form method="POST" enctype="multipart/form-data">
+      <input type="hidden" name="aktion" value="schriftsatz_importieren">
+
+      <div class="karte">
+        <h3>1. Fall auswählen</h3>
+        <div class="feld">
+          <label>Fall <span class="pflicht">*</span></label>
+          <select name="fall_nummer_ss" id="fallAuswahl" required onchange="fallGeaendert(this)">
+            <option value="">— Fall auswählen —</option>
+            {% for fall in faelle %}
+            <option value="{{ fall.fall_nummer }}">
+              {{ fall.fall_nummer }} · {{ fall.mandant }}{% if fall.gegner %} vs. {{ fall.gegner }}{% endif %}
+            </option>
+            {% endfor %}
+          </select>
+          {% if not faelle %}
+          <p style="color:#ef4444;font-size:13px;margin-top:8px">
+            Noch keine Fälle vorhanden. Bitte zuerst einen Fall anlegen (Tab rechts).
+          </p>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="karte">
+        <h3>2. Dokument hochladen</h3>
+        <div class="datei-upload" id="uploadBereich" onclick="document.getElementById('dateiInput').click()"
+             ondragover="dragOver(event)" ondrop="dateiAbgelegt(event)" ondragleave="dragLeave(event)">
+          <input type="file" id="dateiInput" name="datei" accept=".txt,.md,.pdf"
+                 onchange="dateiGewaehlt(this)">
+          <div class="upload-symbol">📄</div>
+          <div class="upload-text">Datei hierher ziehen oder klicken</div>
+          <div class="upload-hinweis">Unterstützte Formate: .txt, .pdf, .md</div>
+          <div class="datei-name" id="dateiName"></div>
+        </div>
+
+        <div class="trenner">— oder Text direkt einfügen —</div>
+
+        <div class="feld">
+          <label>Schriftsatz-Text <span class="optional">(alternativ zur Datei)</span></label>
+          <textarea name="inhalt_text" placeholder="Hier den Text des Schriftsatzes einfügen …"></textarea>
+        </div>
+      </div>
+
+      <div class="karte">
+        <h3>3. Angaben zum Schriftsatz</h3>
+        <div class="felder-reihe">
+          <div class="feld">
+            <label>Titel <span class="pflicht">*</span></label>
+            <input type="text" name="titel" placeholder="z.B. Klageschrift vom 15.03.2023" required>
+          </div>
+          <div class="feld">
+            <label>Datum <span class="pflicht">*</span></label>
+            <input type="date" name="datum" required>
+          </div>
+          <div class="feld">
+            <label>Typ <span class="pflicht">*</span></label>
+            <select name="typ" required>
+              <option value="">— auswählen —</option>
+              <option>Klageschrift</option>
+              <option>Klageerwiderung</option>
+              <option>Replik</option>
+              <option>Duplik</option>
+              <option>Berufungsschrift</option>
+              <option>Berufungserwiderung</option>
+              <option>Anwaltsschreiben</option>
+              <option>Vergleichsangebot</option>
+              <option>Gutachten</option>
+              <option>Schriftsatz</option>
+              <option>Sonstiges</option>
+            </select>
+          </div>
+          <div class="feld">
+            <label>Autor <span class="optional">(optional)</span></label>
+            <input type="text" name="autor" placeholder="z.B. RA Müller">
+          </div>
+          <div class="feld voll">
+            <label>Kurze Zusammenfassung <span class="optional">(empfohlen – verbessert die Suche)</span></label>
+            <input type="text" name="zusammenfassung"
+                   placeholder="z.B. Klage auf Kaufpreisrückzahlung nach mangelhafter Lieferung">
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" class="absenden-btn">Schriftsatz importieren</button>
+    </form>
+  </div>
+
+  <!-- TAB: Neuen Fall anlegen -->
+  <div id="tab-fall" class="tab-inhalt">
+    <form method="POST">
+      <input type="hidden" name="aktion" value="fall_anlegen">
+      <div class="karte">
+        <h3>Neuen Fall anlegen</h3>
+        <div class="felder-reihe">
+          <div class="feld">
+            <label>Fallnummer <span class="pflicht">*</span></label>
+            <input type="text" name="fall_nummer" placeholder="z.B. 2024-001" required>
+          </div>
+          <div class="feld">
+            <label>Rechtsgebiet <span class="optional">(optional)</span></label>
+            <input type="text" name="rechtsgebiet" placeholder="z.B. Vertragsrecht">
+          </div>
+          <div class="feld">
+            <label>Mandant <span class="pflicht">*</span></label>
+            <input type="text" name="mandant" placeholder="Name des Mandanten" required>
+          </div>
+          <div class="feld">
+            <label>Gegner <span class="optional">(optional)</span></label>
+            <input type="text" name="gegner" placeholder="Name der Gegenseite">
+          </div>
+          <div class="feld">
+            <label>Gericht <span class="optional">(optional)</span></label>
+            <input type="text" name="gericht" placeholder="z.B. LG München I">
+          </div>
+          <div class="feld">
+            <label>Aktenzeichen <span class="optional">(optional)</span></label>
+            <input type="text" name="aktenzeichen" placeholder="z.B. 23 O 1234/24">
+          </div>
+          <div class="feld voll">
+            <label>Kurzbeschreibung <span class="optional">(optional)</span></label>
+            <input type="text" name="beschreibung" placeholder="Worum geht es in diesem Fall?">
+          </div>
+        </div>
+        <button type="submit" class="absenden-btn">Fall anlegen</button>
+      </div>
+    </form>
+  </div>
+
+</div>
+
+<script>
+function tabWechseln(id, btn) {
+  document.querySelectorAll(".tab-inhalt").forEach(el => el.classList.remove("aktiv"));
+  document.querySelectorAll(".tab").forEach(el => el.classList.remove("aktiv"));
+  document.getElementById("tab-" + id).classList.add("aktiv");
+  btn.classList.add("aktiv");
+}
+
+function dragOver(e) {
+  e.preventDefault();
+  document.getElementById("uploadBereich").classList.add("aktiv");
+}
+function dragLeave(e) {
+  document.getElementById("uploadBereich").classList.remove("aktiv");
+}
+function dateiAbgelegt(e) {
+  e.preventDefault();
+  document.getElementById("uploadBereich").classList.remove("aktiv");
+  const dateien = e.dataTransfer.files;
+  if (dateien.length > 0) {
+    const input = document.getElementById("dateiInput");
+    input.files = dateien;
+    dateiGewaehlt(input);
+  }
+}
+function dateiGewaehlt(input) {
+  if (input.files.length > 0) {
+    const name = input.files[0].name;
+    document.getElementById("dateiName").textContent = "✓ " + name;
+    // Titel auto-befüllen wenn leer
+    const titelFeld = document.querySelector('input[name="titel"]');
+    if (!titelFeld.value) {
+      titelFeld.value = name.replace(/\.[^.]+$/, "");
+    }
+  }
+}
+function fallGeaendert(sel) { /* Für künftige Erweiterung */ }
+</script>
+</body>
+</html>

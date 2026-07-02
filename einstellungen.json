@@ -1,0 +1,7 @@
+{
+  "passwort_hash": "pbkdf2:sha256:600000$mkegHu37itUy5kjW$cac4fe636005ffbf26244a28d9ab72c60677f8bf4576ba557641b9c366183726",
+  "geheimer_schluessel": "cba8f1d9a0e9f6e55d6565925bf805931fbbd149a338368bbbb8288bdc7d9a3e",
+  "ollama_modell": "llama3.1:8b",
+  "ollama_url": "http://localhost:11434",
+  "sitzung_stunden": 8
+}
