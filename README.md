@@ -149,4 +149,4 @@ Re-run the setup wizard: `python einrichten.py`
 
 ## License
 
-This project is intended for private, in-office use. Review the code before deploying in any networked or multi-user environment.
+MIT — see [LICENSE](LICENSE) for details.
